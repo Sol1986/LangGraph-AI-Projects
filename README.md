@@ -1,0 +1,3 @@
+# LangGraph AI Projects
+
+A collection of small LangGraph-based projects: **LangGraph Customer Resolution System**, a customer-operations demo that triages support requests, investigates billing evidence, and pauses high-value refunds for human approval; **LangGraph Tool Enabled Chatbot**, a keyword-routed chatbot with a Gradio UI built without an LLM; and **LangGraph With Playwright**, an OpenAI-backed web-browsing agent that uses Playwright to navigate and extract information from web pages through a Gradio chat interface. Each project lives in its own folder with its own README, dependencies, and `.env` setup.
