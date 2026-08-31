@@ -1,7 +1,8 @@
+"""Renders the compiled graph's structure to a PNG for docs/demo purposes."""
+
 from pathlib import Path
 
 from customer_resolution.graph import graph
-
 
 output_path = Path("customer_resolution_graph.png")
 

@@ -3,3 +3,5 @@
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+BUILD_FROM_SCRATCH.md
+Makefile

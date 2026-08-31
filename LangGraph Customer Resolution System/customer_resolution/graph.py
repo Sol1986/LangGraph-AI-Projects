@@ -1,5 +1,8 @@
+"""Builds and compiles the LangGraph state machine for customer case resolution."""
+
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 
 from customer_resolution.nodes import (
     choose_next_action,
@@ -22,7 +25,14 @@ from customer_resolution.routing import (
 )
 from customer_resolution.state import CaseState
 
-def build_graph():
+
+def build_graph() -> CompiledStateGraph:
+    """Wire up every node and routing edge into a compiled, checkpointed graph.
+
+    Uses an in-memory checkpointer so the graph can pause mid-run at
+    request_human_approval and later resume from that exact point once a
+    human decision arrives via Command(resume=...).
+    """
     builder = StateGraph(CaseState)
 
     builder.add_node("triage_case", triage_case)
@@ -52,8 +62,6 @@ def build_graph():
 
     builder.add_edge("send_to_support", END)
     builder.add_edge("customer_not_found", END)
-
-
 
     checkpointer = InMemorySaver()
 

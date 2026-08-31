@@ -1,7 +1,14 @@
-from langgraph.types import Command # supplies the human decision when we resume the graph, pauses a node and asks for external input.
+"""Runs a single customer case through the graph from the command line.
+
+Demonstrates the human-in-the-loop approval flow: if the graph pauses on a
+high-value refund, this script prompts for a yes/no decision and resumes
+the graph with it via Command(resume=...).
+"""
+
+from langgraph.types import Command
+
 from customer_resolution.graph import graph
 from customer_resolution.state import create_case_state
-
 
 # The thread_id tells the checkpointer which saved case state belongs to this run.
 config = {"configurable": {"thread_id": "case-001"}}

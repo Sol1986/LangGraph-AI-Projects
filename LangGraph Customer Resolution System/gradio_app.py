@@ -1,3 +1,10 @@
+"""Gradio demo UI for the customer resolution graph.
+
+Wraps graph.invoke() with a small session dict so the browser can resume a
+paused (human-approval-pending) case across separate button clicks, since
+each click is a fresh call into these functions.
+"""
+
 from typing import Any
 from uuid import uuid4
 
@@ -11,6 +18,7 @@ from customer_resolution.state import create_case_state
 
 
 def make_config(thread_id: str) -> dict[str, dict[str, str]]:
+    """Build the LangGraph config that scopes a run to one checkpointed thread."""
     return {
         "configurable": {
             "thread_id": thread_id,
@@ -21,11 +29,7 @@ def make_config(thread_id: str) -> dict[str, dict[str, str]]:
 def prepare_output(result: dict[str, Any]) -> dict[str, Any]:
     """Convert LangGraph's result into JSON-safe data for Gradio."""
 
-    output = {
-        key: value
-        for key, value in result.items()
-        if key != "__interrupt__"
-    }
+    output = {key: value for key, value in result.items() if key != "__interrupt__"}
 
     interrupts = result.get("__interrupt__")
 
@@ -36,6 +40,7 @@ def prepare_output(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def format_status(result: dict[str, Any]) -> str:
+    """Render the graph result as a short Markdown status line for the UI."""
     if "__interrupt__" in result:
         approval = result["__interrupt__"][0].value
 
@@ -49,10 +54,7 @@ def format_status(result: dict[str, Any]) -> str:
     refund_status = result.get("refund_status", "completed")
     case_result = result.get("case_result", "Case completed.")
 
-    return (
-        f"## Status: {str(refund_status).replace('_', ' ').title()}\n\n"
-        f"{case_result}"
-    )
+    return f"## Status: {str(refund_status).replace('_', ' ').title()}\n\n{case_result}"
 
 
 def make_flow_diagram(result: dict[str, Any]) -> PILImage.Image:
@@ -68,6 +70,8 @@ def make_flow_diagram(result: dict[str, Any]) -> PILImage.Image:
         ("triage", "route"),
     ]
 
+    # Reconstruct which branch the graph actually took from the result data,
+    # since the diagram should only show the path this case followed.
     if result.get("category") != "billing":
         nodes.extend(
             [
@@ -179,9 +183,7 @@ def make_flow_diagram(result: dict[str, Any]) -> PILImage.Image:
     vertical_gap = 42
     margin = 40
     canvas_height = (
-        margin * 2
-        + len(nodes) * box_height
-        + (len(nodes) - 1) * vertical_gap
+        margin * 2 + len(nodes) * box_height + (len(nodes) - 1) * vertical_gap
     )
 
     image = PILImage.new(
@@ -259,6 +261,11 @@ def run_case(
     customer_id: str,
     customer_message: str,
 ) -> tuple[dict[str, Any], dict[str, Any], str, PILImage.Image]:
+    """Start a new case: invoke the graph and return everything the UI needs.
+
+    Returns (session, state_output, status_output, flow_diagram) matching
+    the outputs wired to the "Run Customer Case" button.
+    """
     if not customer_message.strip():
         raise gr.Error("Enter a customer message.")
 
@@ -291,6 +298,11 @@ def resume_case(
     session: dict[str, Any] | None,
     approved: bool,
 ) -> tuple[dict[str, Any], dict[str, Any], str, PILImage.Image]:
+    """Resume a paused case with a human's approve/reject decision.
+
+    Looks up the case by the thread_id stored in the session dict from the
+    original run_case() call, then resumes the graph via Command(resume=...).
+    """
     if not session or not session.get("pending_approval"):
         raise gr.Error("There is no case waiting for approval.")
 
@@ -317,12 +329,14 @@ def resume_case(
 def approve_case(
     session: dict[str, Any] | None,
 ) -> tuple[dict[str, Any], dict[str, Any], str, PILImage.Image]:
+    """Handler for the "Approve Refund" button."""
     return resume_case(session, approved=True)
 
 
 def reject_case(
     session: dict[str, Any] | None,
 ) -> tuple[dict[str, Any], dict[str, Any], str, PILImage.Image]:
+    """Handler for the "Reject Refund" button."""
     return resume_case(session, approved=False)
 
 
